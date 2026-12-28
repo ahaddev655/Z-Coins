@@ -6,32 +6,49 @@ import {
   Wallet,
   TrendingUp,
   Copy,
+  Check,
   Clock,
   TrendingDown,
 } from "lucide-react";
-import { useEffect } from "react";
-import { useState } from "react";
+import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import axios from "axios";
 
+const gridVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08, delayChildren: 0.08 },
+  },
+};
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.34, ease: [0.22, 1, 0.36, 1] },
+  },
+};
+
 function ProfilePage() {
-  // --- API Configuration ---
   const [userData, setUserData] = useState({});
   const [isUserLoading, setIsUserLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   const userName = (fname, lname) => {
     const first = (fname || "")?.slice(0, 1);
     const last = (lname || "")?.slice(0, 1);
-    const uname = `${first}${last}`.toUpperCase();
-    return uname;
+    return `${first}${last}`.toUpperCase();
   };
+
   const userId = localStorage.getItem("id");
+
   const userDetails = () => {
     setIsUserLoading(true);
     axios
       .get(`https://z-coins-backend.vercel.app/api/user/details/${userId}`)
       .then((response) => {
-        console.log(response?.data);
-
         setUserData(response?.data?.user_details || {});
       })
       .catch(() => {})
@@ -42,8 +59,13 @@ function ProfilePage() {
       });
   };
 
-  const handleCopyUID = () => {
-    navigator.clipboard.writeText(userData.uid);
+  const handleCopyUID = async () => {
+    if (!userData?.uid) return;
+    try {
+      await navigator.clipboard.writeText(String(userData.uid));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch (_) {}
   };
 
   useEffect(() => {
@@ -51,64 +73,99 @@ function ProfilePage() {
     else setIsUserLoading(false);
   }, [userId]);
 
+  const numericPnl = Number(userData?.pnl || 0);
+  const isPositivePnl = numericPnl > 0;
+  const isNegativePnl = numericPnl < 0;
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 py-6">
       {/* --- Main Profile Header Card --- */}
-      <div className="relative bg-blue-950 rounded-[40px] p-10 overflow-hidden shadow-2xl text-white">
-        {/* Abstract Glow Background */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600 rounded-full blur-[100px] opacity-20 -mr-20 -mt-20" />
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+        className="relative bg-blue-950 rounded-[36px] p-8 sm:p-10 overflow-hidden shadow-xl shadow-blue-950/15 text-white border border-blue-900/50"
+      >
+        {/* Subtle Grid Overlay */}
+        <div
+          className="absolute inset-0 opacity-[0.06] pointer-events-none"
+          style={{
+            backgroundImage: "radial-gradient(#fff 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        />
 
-        <div className="relative flex flex-col md:flex-row items-center gap-10">
+        {/* Ambient Glow Background */}
+        <motion.div
+          animate={{ scale: [1, 1.08, 1], opacity: [0.18, 0.28, 0.18] }}
+          transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-0 right-0 w-64 h-64 bg-blue-500 rounded-full blur-[100px] -mr-20 -mt-20 pointer-events-none"
+        />
+
+        <div className="relative flex flex-col md:flex-row items-center gap-8 md:gap-10">
           {/* Large Avatar Circle */}
-          <div className="h-32 w-32 bg-linear-to-br from-blue-400 to-blue-600 rounded-[35%] flex items-center justify-center text-4xl font-black shadow-2xl border-4 border-white/10">
-            {isUserLoading
-              ? ""
-              : userName(userData?.firstName, userData?.lastName)}
-          </div>
+          <motion.div
+            whileHover={{ scale: 1.03 }}
+            transition={{ type: "spring", stiffness: 360, damping: 24 }}
+            className="h-28 w-28 sm:h-32 sm:w-32 bg-linear-to-br from-blue-400 to-blue-700 rounded-[32%] flex items-center justify-center text-3xl sm:text-4xl font-black shadow-2xl border-4 border-white/15 shrink-0"
+          >
+            {isUserLoading ? (
+              <span className="h-8 w-8 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+            ) : (
+              userName(userData?.firstName, userData?.lastName) || "U"
+            )}
+          </motion.div>
 
-          <div className="flex-1 text-center md:text-left space-y-4">
+          <div className="flex-1 text-center md:text-left space-y-4 min-w-0">
             <div>
               {isUserLoading ? (
-                <>
-                  <div className="flex gap-3">
-                    <span className="h-4 w-28 rounded bg-slate-200/30 inline-block" />
-                    <span className="h-4 w-40 rounded bg-slate-200/30 inline-block" />
-                  </div>
-                </>
+                <div className="space-y-2.5 flex flex-col items-center md:items-start">
+                  <div className="h-9 w-56 rounded-xl bg-white/15 animate-pulse" />
+                  <div className="h-4 w-44 rounded-lg bg-white/10 animate-pulse" />
+                </div>
               ) : (
                 <>
-                  <h1 className="text-4xl font-black tracking-tight mb-1">
+                  <h1 className="text-3xl sm:text-4xl font-black tracking-tight mb-1 truncate">
                     {userData?.firstName || ""} {userData?.lastName || ""}
                   </h1>
-                  <div className="flex items-center justify-center md:justify-start gap-2 text-blue-300 font-bold text-sm">
-                    <Mail size={14} />
-                    {userData?.email || "No email"}
+                  <div className="flex items-center justify-center md:justify-start gap-2 text-blue-200/90 font-semibold text-sm">
+                    <Mail size={14} className="text-blue-300 shrink-0" />
+                    <span className="truncate">
+                      {userData?.email || "No email"}
+                    </span>
                   </div>
                 </>
               )}
             </div>
 
             <div className="flex flex-wrap justify-center md:justify-start gap-3">
-              <button
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.96 }}
                 onClick={handleCopyUID}
-                className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-2xl text-xs font-bold transition-all border border-white/5"
+                className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-2xl text-xs font-bold transition-colors border border-white/10 cursor-pointer"
               >
-                <Hash size={14} className="text-blue-400" /> UID:{" "}
+                <Hash size={14} className="text-blue-300" />
+                <span>UID:</span>
                 {isUserLoading ? (
-                  <span className="h-4 w-40 rounded bg-slate-200/30 inline-block" />
+                  <span className="h-3.5 w-24 rounded bg-white/20 animate-pulse inline-block" />
                 ) : (
-                  <>
-                    {userData.uid} <Copy size={12} />
-                  </>
+                  <span className="font-mono">{userData?.uid || "—"}</span>
                 )}
-              </button>
-              <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-2xl text-xs font-bold border border-white/5">
-                <Clock size={14} className="text-blue-400" /> Member since
-                {isUserLoading ? (
-                  <span className="h-4 w-40 rounded bg-slate-200/30 inline-block" />
+                {copied ? (
+                  <Check size={13} className="text-emerald-300" />
                 ) : (
-                  <>
-                    {" "}
+                  <Copy size={12} className="text-blue-200" />
+                )}
+              </motion.button>
+
+              <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-2xl text-xs font-bold border border-white/10 text-blue-100">
+                <Clock size={14} className="text-blue-300" />
+                <span>Member since</span>
+                {isUserLoading ? (
+                  <span className="h-3.5 w-20 rounded bg-white/20 animate-pulse inline-block" />
+                ) : (
+                  <span>
                     {userData?.user_created_at
                       ? new Date(userData.user_created_at).toLocaleDateString(
                           "en-GB",
@@ -119,20 +176,32 @@ function ProfilePage() {
                           },
                         )
                       : "N/A"}
-                  </>
+                  </span>
                 )}
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* --- Financial & Personal Data Grid --- */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <motion.div
+        variants={gridVariants}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 md:grid-cols-2 gap-6"
+      >
         {/* Financial Overview Section */}
-        <div className="bg-white rounded-4xl p-8 border border-slate-100 shadow-sm space-y-6">
-          <div className="flex items-center gap-2 mb-2">
-            <Wallet size={20} className="text-blue-900" />
+        <motion.div
+          variants={cardVariants}
+          whileHover={{ y: -2 }}
+          transition={{ type: "spring", stiffness: 360, damping: 26 }}
+          className="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm hover:shadow-md transition-shadow space-y-6"
+        >
+          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-50">
+            <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center">
+              <Wallet size={18} />
+            </div>
             <h2 className="text-lg font-black text-blue-950 uppercase tracking-tight">
               Portfolio
             </h2>
@@ -140,12 +209,12 @@ function ProfilePage() {
 
           <div className="space-y-6">
             <div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] mb-1">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] mb-1.5">
                 Total Balance
               </p>
-              <h3 className="text-3xl font-black text-blue-950">
+              <h3 className="text-3xl font-black text-blue-950 tabular-nums">
                 {isUserLoading ? (
-                  <span className="h-4 w-40 rounded bg-slate-300 animate-pulse inline-block" />
+                  <span className="h-8 w-36 rounded-xl bg-slate-100 animate-pulse inline-block" />
                 ) : (
                   <>${Number(userData?.userBalance || 0).toLocaleString()}</>
                 )}
@@ -153,62 +222,84 @@ function ProfilePage() {
             </div>
 
             <div
-              className={`p-4 ${
-                userData.pnl > 0
+              className={`p-4 rounded-2xl border transition-colors ${
+                isPositivePnl
                   ? "bg-emerald-50 border-emerald-100"
-                  : "bg-red-50 border-red-100"
-              } rounded-2xl border`}
+                  : isNegativePnl
+                    ? "bg-red-50 border-red-100"
+                    : "bg-slate-50 border-slate-100"
+              }`}
             >
               <p
-                className={`text-[10px] font-black ${userData.pnl > 0 ? "text-emerald-600" : "text-red-600"} uppercase tracking-widest mb-1`}
+                className={`text-[10px] font-black uppercase tracking-widest mb-1 ${
+                  isPositivePnl
+                    ? "text-emerald-600"
+                    : isNegativePnl
+                      ? "text-red-600"
+                      : "text-slate-500"
+                }`}
               >
                 Total PNL (Profit/Loss)
               </p>
               <div
-                className={`flex items-center gap-2 text-xl font-black ${userData.pnl > 0 ? "text-emerald-700" : "text-red-700"}`}
+                className={`flex items-center gap-2 text-xl font-black tabular-nums ${
+                  isPositivePnl
+                    ? "text-emerald-700"
+                    : isNegativePnl
+                      ? "text-red-700"
+                      : "text-blue-950"
+                }`}
               >
-                {userData.pnl > 0 ? (
+                {isPositivePnl ? (
                   <TrendingUp size={20} />
-                ) : (
+                ) : isNegativePnl ? (
                   <TrendingDown size={20} />
-                )}
+                ) : null}
 
                 {isUserLoading ? (
-                  <span
-                    className={`h-4 w-40 rounded ${userData.pnl > 0 ? "bg-green-200" : "bg-red-200"} animate-pulse inline-block`}
-                  />
+                  <span className="h-5 w-28 rounded-lg bg-slate-200/70 animate-pulse inline-block" />
                 ) : (
-                  <>{userData.pnl || 0}</>
+                  <span>
+                    {isPositivePnl ? "+" : ""}
+                    {numericPnl.toLocaleString()}
+                  </span>
                 )}
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Account Details Section */}
-        <div className="bg-white rounded-4xl p-8 border border-slate-100 shadow-sm space-y-6">
-          <div className="flex items-center gap-2 mb-2">
-            <User size={20} className="text-blue-900" />
+        <motion.div
+          variants={cardVariants}
+          whileHover={{ y: -2 }}
+          transition={{ type: "spring", stiffness: 360, damping: 26 }}
+          className="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm hover:shadow-md transition-shadow space-y-6"
+        >
+          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-50">
+            <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center">
+              <User size={18} />
+            </div>
             <h2 className="text-lg font-black text-blue-950 uppercase tracking-tight">
               Personal
             </h2>
           </div>
 
-          <div className="grid gap-6">
+          <div className="grid gap-5">
             <div className="flex items-start gap-4">
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <User size={18} className="text-slate-400" />
+              <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl shrink-0">
+                <User size={18} className="text-slate-500" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
                   Full Name
                 </p>
-                <p className="text-blue-950 font-bold">
+                <p className="text-blue-950 font-bold truncate mt-0.5">
                   {isUserLoading ? (
-                    <span className="h-4 w-40 rounded bg-slate-300 animate-pulse inline-block" />
+                    <span className="h-4 w-36 rounded bg-slate-100 animate-pulse inline-block" />
                   ) : (
                     <>
-                      {userData.firstName} {userData.lastName}
+                      {userData?.firstName || "—"} {userData?.lastName || ""}
                     </>
                   )}
                 </p>
@@ -216,43 +307,43 @@ function ProfilePage() {
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <Phone size={18} className="text-slate-400" />
+              <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl shrink-0">
+                <Phone size={18} className="text-slate-500" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
                   Phone Number
                 </p>
-                <p className="text-blue-950 font-bold">
+                <p className="text-blue-950 font-bold truncate mt-0.5">
                   {isUserLoading ? (
-                    <span className="h-4 w-40 rounded bg-slate-300 animate-pulse inline-block" />
+                    <span className="h-4 w-36 rounded bg-slate-100 animate-pulse inline-block" />
                   ) : (
-                    <>{userData.phone}</>
+                    userData?.phone || "—"
                   )}
                 </p>
               </div>
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <Mail size={18} className="text-slate-400" />
+              <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl shrink-0">
+                <Mail size={18} className="text-slate-500" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
                   Primary Email
                 </p>
-                <p className="text-blue-950 font-bold">
+                <p className="text-blue-950 font-bold truncate mt-0.5">
                   {isUserLoading ? (
-                    <span className="h-4 w-40 rounded bg-slate-300 animate-pulse inline-block" />
+                    <span className="h-4 w-44 rounded bg-slate-100 animate-pulse inline-block" />
                   ) : (
-                    <>{userData.email}</>
+                    userData?.email || "—"
                   )}
                 </p>
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
